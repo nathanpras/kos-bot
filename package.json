@@ -1,0 +1,40 @@
+{
+  "name": "kos-manager-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sistem multi-agent AI untuk mengelola kos otomatis (WhatsApp + Claude + Firebase)",
+  "scripts": {
+    "dev": "tsx watch agents/whatsapp-agent/index.ts",
+    "start": "tsx agents/whatsapp-agent/index.ts",
+    "webhook": "ngrok http 3000",
+    "tunnel": "cloudflared tunnel --url http://localhost:3000",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "simulate": "vitest run --config vitest.simulate.config.ts",
+    "demo": "tsx tools/demo.ts",
+    "preflight": "tsx tools/preflight.ts",
+    "shot": "node tools/shot.mjs dashboard/_shot.png --events"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.71.0",
+    "@google/genai": "^2.8.0",
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "^7.0.0-rc13",
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2",
+    "pino": "^10.3.1",
+    "qrcode-terminal": "^0.12.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.12.3",
+    "@types/qrcode-terminal": "^0.12.2",
+    "tsx": "^4.19.2",
+    "typescript": "~5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Kos AI — Jadwal Cuci AC (tiap 2 bulan)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 8 1 */2 *" }
+          ]
+        }
+      },
+      "id": "trigger-ac",
+      "name": "Tiap 2 bulan (tgl 1)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/tasks/ac-maintenance",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Task-Secret", "value": "GANTI_DENGAN_TASK_SECRET" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"perkiraanTanggal\": \"minggu depan\" }",
+        "options": {}
+      },
+      "id": "http-ac",
+      "name": "Panggil /tasks/ac-maintenance",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Tiap 2 bulan (tgl 1)": {
+      "main": [[{ "node": "Panggil /tasks/ac-maintenance", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "kos-ai" }]
+}

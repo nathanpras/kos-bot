@@ -1,0 +1,50 @@
+{
+  "_catatan": "Data kos NYATA Raffles Kos 23. Resepsionis WhatsApp memakai ini agar jawabannya akurat. Harga kamar & status tagihan TIDAK di sini — diambil dari Firestore (kamar/tipe_kamar/tagihan).",
+  "wifi": {
+    "ssid": "Waru Kos 23 Lt 1 (tiap lantai punya WiFi sendiri, namanya mengikuti lantai kamar — mis. Lt 2, Lt 3)",
+    "password": "Gunawankost23"
+  },
+  "jam": {
+    "pagar": "24 jam (tiap penghuni punya kunci akses sendiri)",
+    "jam_tamu": "maksimal sampai 22:00"
+  },
+  "rekening": [
+    { "bank": "BCA", "nomor": "5445427583", "atas_nama": "Jonathan Prasetyo" }
+  ],
+  "alamat": "Raffles Kos 23 — Jl. Waru Raya No.23, RT.13/RW.9, Kapuk, Kec. Cengkareng, Jakarta Barat, DKI Jakarta 11720",
+  "fasilitas": [
+    "Kamar mandi dalam",
+    "AC",
+    "Kasur",
+    "Lemari",
+    "WiFi (per lantai)",
+    "Dapur umum",
+    "Kulkas umum",
+    "Parkiran motor"
+  ],
+  "aturan": [
+    "Tidak boleh membawa/menampung anak",
+    "Tidak boleh membawa hewan peliharaan",
+    "Tidak boleh untuk bisnis ilegal",
+    "Pembayaran kos jatuh tempo setiap tanggal 1",
+    "Masuk di pertengahan bulan dihitung prorata harian (harga bulanan dibagi jumlah hari di bulan itu) dari tanggal masuk sampai akhir bulan; mulai tanggal 1 berikutnya bayar penuh",
+    "Kunci tidak boleh hilang — denda Rp100.000 per kunci",
+    "Parkir motor harus rapi",
+    "Tamu maksimal sampai jam 22:00",
+    "Jaga kebersihan kamar dan area bersama (dapur, kamar mandi umum)",
+    "Jaga ketenangan, terutama di atas jam 22:00",
+    "Buang sampah pada tempatnya",
+    "Hemat listrik dan air",
+    "Lapor pengelola jika ada kerusakan fasilitas"
+  ],
+  "faq": [
+    { "q": "Berapa deposit?", "a": "Deposit Rp500.000 per kamar, dikembalikan penuh kalau tidak ada kerusakan fasilitas saat keluar ya kak." },
+    { "q": "Boleh bawa hewan peliharaan?", "a": "Mohon maaf kak, untuk saat ini tidak boleh bawa hewan ya." },
+    { "q": "Boleh bawa/tinggal sama anak?", "a": "Maaf kak, untuk saat ini kos tidak menerima penghuni yang membawa anak ya." },
+    { "q": "Kalau masuk di tengah bulan bayarnya gimana?", "a": "Dihitung prorata harian (harga bulanan dibagi jumlah hari bulan itu) dari tanggal masuk sampai akhir bulan kak, lalu mulai tanggal 1 berikutnya bayar penuh." },
+    { "q": "Pembayaran lewat mana?", "a": "Transfer ke BCA 5445427583 a.n. Jonathan Prasetyo ya kak, nanti kirim bukti transfernya ke sini." },
+    { "q": "Kalau kunci hilang gimana?", "a": "Ada denda Rp100.000 per kunci ya kak, jadi tolong dijaga baik-baik." },
+    { "q": "Fasilitasnya apa saja?", "a": "Kamar mandi dalam, AC, kasur, lemari, WiFi per lantai, dapur umum, kulkas umum, dan parkiran motor kak." }
+  ],
+  "catatan": "Google Maps: https://share.google/ipSmBCnoXY8JaQOot . Pembayaran selalu jatuh tempo tanggal 1; bukti transfer dikirim ke WA untuk diverifikasi otomatis. Untuk harga kamar dan ketersediaan kamar kosong, cek data sistem (Firestore) atau arahkan ke pengelola."
+}

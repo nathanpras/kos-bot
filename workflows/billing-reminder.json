@@ -1,0 +1,48 @@
+{
+  "name": "Kos AI — Billing Reminder (tgl 1)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 8 1 * *" }
+          ]
+        }
+      },
+      "id": "trigger-billing",
+      "name": "Setiap tgl 1 jam 08.00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/tasks/billing-reminder",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Task-Secret", "value": "GANTI_DENGAN_TASK_SECRET" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={}",
+        "options": {}
+      },
+      "id": "http-billing",
+      "name": "Panggil /tasks/billing-reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Setiap tgl 1 jam 08.00": {
+      "main": [[{ "node": "Panggil /tasks/billing-reminder", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "kos-ai" }]
+}

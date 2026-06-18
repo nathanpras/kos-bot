@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kos Manager AI — Kantor Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0e0b16; --bg2:#16121f; --panel:#1b1729; --panel2:#241f36; --line:#322a47;
+    --ink:#f1ecff; --muted:#a79dcb; --dim:#6f6694;
+    --green:#5fe39a; --amber:#ffc24b; --blue:#62cdff; --red:#ff6f86;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{
+    background:
+      radial-gradient(1200px 600px at 12% -10%, #241b3a 0%, transparent 55%),
+      radial-gradient(900px 500px at 110% 120%, #1a2740 0%, transparent 50%), var(--bg);
+    color:var(--ink); font-family:'VT323',ui-monospace,monospace; font-size:18px; -webkit-font-smoothing:none;
+  }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding:14px 22px; border-bottom:2px solid var(--line); background:linear-gradient(180deg,#ffffff08,transparent); }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .logo{ font-size:22px; filter:drop-shadow(0 2px 0 #0007); }
+  .brand h1{ font-family:'Press Start 2P',monospace; font-size:13px; margin:0; letter-spacing:1px; color:#fff; text-shadow:0 2px 0 #0008; }
+  .brand .tag{ font-size:16px; color:var(--muted); margin-top:5px; }
+  .clock{ font-size:20px; color:var(--amber); letter-spacing:1px; }
+  #conn{ font-family:'Press Start 2P',monospace; font-size:8px; padding:7px 11px; border-radius:6px; border:2px solid var(--line); background:var(--panel); }
+  #conn.on{ color:var(--green); border-color:#2f6b4d; box-shadow:0 0 14px #1ea96a55; } #conn.off{ color:var(--red); }
+  .botpill{ font-family:'Press Start 2P',monospace; font-size:8px; padding:7px 9px; border-radius:6px; border:2px solid var(--line); background:var(--panel); }
+  .botbtn{ font-family:'VT323',monospace; font-size:15px; color:var(--ink); background:var(--panel2); border:2px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+  .botbtn:hover{ border-color:var(--muted); }
+  .gmeter{ font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+  .wrap{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr); gap:18px; padding:20px 22px 28px; align-items:start; }
+  @media (max-width:980px){ .wrap{ grid-template-columns:1fr; } }
+
+  .stage-card{ background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:12px; box-shadow:0 18px 40px -20px #000, inset 0 1px 0 #ffffff0d; }
+  .stage{ position:relative; border-radius:10px; overflow:hidden; background:#0a0810; box-shadow:inset 0 0 0 2px #000, inset 0 0 80px #000a; }
+  canvas{ display:block; width:100%; height:auto; image-rendering:pixelated; }
+  .stage::after{ content:''; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(120% 80% at 50% 0%, transparent 55%, #0008 100%); }
+  .bubble{ position:absolute; transform:translate(-50%,-100%); background:#fbf7ef; color:#231a33;
+    font-family:'VT323',monospace; font-size:15px; line-height:1.2; padding:5px 9px; border-radius:9px;
+    width:max-content; max-width:150px; white-space:normal; text-align:center; word-break:break-word;
+    opacity:0; transition:opacity .18s; pointer-events:none; box-shadow:0 3px 0 #0006,0 0 0 2px #231a3322; z-index:6; }
+  .bubble.show{ opacity:1; }
+  .bubble::after{ content:''; position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); border:5px solid transparent; border-top-color:#fbf7ef; }
+  .loadlbl{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:18px; z-index:7; }
+
+  .roster{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+  @media (max-width:560px){ .roster{ grid-template-columns:repeat(2,1fr); } }
+  .who-card{ background:var(--panel2); border:2px solid var(--line); border-radius:10px; padding:9px 10px; position:relative; overflow:hidden; }
+  .who-card::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--c); }
+  .who-card .nm{ font-family:'Press Start 2P',monospace; font-size:8px; color:#fff; }
+  .who-card .role{ font-size:15px; color:var(--muted); margin-top:6px; line-height:1.2; }
+  .who-card .st{ font-size:15px; margin-top:5px; display:flex; align-items:center; gap:6px; }
+  .who-card .st .led{ width:8px; height:8px; border-radius:50%; background:var(--dim); box-shadow:0 0 0 2px #0004; }
+  .who-card.busy .st .led{ background:var(--c); box-shadow:0 0 8px var(--c); animation:blink .8s steps(2) infinite; }
+  @keyframes blink{ 50%{ opacity:.45; } }
+
+  .logpanel{ background:var(--panel); border:2px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; max-height:720px; box-shadow:0 18px 40px -20px #000, inset 0 1px 0 #ffffff0d; }
+  .lp-head{ display:flex; align-items:center; justify-content:space-between; padding:11px 14px; border-bottom:2px solid var(--line); background:linear-gradient(180deg,#221d33,#1b1729); }
+  .lp-head .ttl{ font-family:'Press Start 2P',monospace; font-size:9px; color:#fff; letter-spacing:1px; }
+  .lp-head .dots i{ width:9px; height:9px; border-radius:50%; display:inline-block; margin-left:5px; }
+  .lp-head .dots i:nth-child(1){ background:#ff6f86; } .lp-head .dots i:nth-child(2){ background:#ffc24b; } .lp-head .dots i:nth-child(3){ background:#5fe39a; }
+  @keyframes slidein{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+  /* ---- aktivitas: 1 kotak per agent (grid 2x2) ---- */
+  .feedgrid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:10px; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  @media (max-width:520px){ .feedgrid{ grid-template-columns:1fr; } }
+  .agentbox{ display:flex; flex-direction:column; background:var(--bg2); border:1px solid var(--line); border-top:3px solid var(--ag); border-radius:11px; overflow:hidden; min-height:150px; max-height:320px; }
+  .agentbox .abh{ display:flex; align-items:center; gap:7px; padding:8px 10px; border-bottom:1px solid var(--line); background:#ffffff07; }
+  .agentbox .abh .dot{ width:9px; height:9px; border-radius:50%; background:var(--ag); box-shadow:0 0 8px var(--ag); }
+  .agentbox .abh .nm{ font-size:15px; color:#fff; }
+  .agentbox.busy .abh .dot{ animation:blink .8s steps(2) infinite; }
+  .agentbox .abh .ct{ margin-left:auto; font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .agentbox ul{ list-style:none; margin:0; padding:8px; display:flex; flex-direction:column; gap:6px; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .agentbox ul::-webkit-scrollbar{ width:8px; } .agentbox ul::-webkit-scrollbar-thumb{ background:var(--line); border-radius:8px; }
+  .agentbox li{ background:#ffffff06; border:1px solid #ffffff0a; border-left:3px solid var(--lv); border-radius:8px; padding:7px 9px 8px; animation:slidein .22s ease-out; }
+  .agentbox li .time{ font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .agentbox li .act{ font-size:15px; color:var(--ink); line-height:1.25; margin-top:2px; }
+  .agentbox li .detail{ font-size:13px; color:var(--muted); line-height:1.3; margin-top:3px; border-left:2px solid var(--line); padding-left:7px; }
+  .agentbox .empty{ color:var(--dim); font-size:13px; text-align:center; padding:16px 8px; }
+  .credit{ font-size:13px; color:var(--dim); padding:8px 14px; border-top:2px solid var(--line); }
+  .credit a{ color:var(--muted); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="logo">🏠</span>
+      <div><h1>KOS MANAGER AI</h1><div class="tag">kantor virtual — tata letak kantor sungguhan, tiap agent hidup</div></div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <span id="botpill" class="botpill">● —</span>
+      <button id="btnStart" class="botbtn" style="display:none">▶ Start</button>
+      <button id="btnStop" class="botbtn" style="display:none">■ Stop</button>
+      <span id="gmeter" class="gmeter">Gemini —</span>
+      <span class="clock" id="clock">--:--</span><span id="conn" class="off">● menyambung…</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div>
+      <div class="stage-card">
+        <div class="stage" id="stage">
+          <canvas id="c" width="336" height="352"></canvas>
+          <div class="loadlbl" id="loadlbl">memuat & mewarnai kantor…</div>
+          <div class="bubble" data-agent="whatsapp"></div>
+          <div class="bubble" data-agent="admin"></div>
+          <div class="bubble" data-agent="maintenance"></div>
+          <div class="bubble" data-agent="followup"></div>
+        </div>
+      </div>
+      <div class="roster" id="roster"></div>
+    </div>
+
+    <div class="logpanel">
+      <div class="lp-head"><span class="ttl">▌ AKTIVITAS LANGSUNG</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="feedgrid" id="feedgrid"></div>
+      <div class="credit">Layout & sprite: <a href="https://github.com/pixel-agents-hq/pixel-agents" target="_blank">Pixel Agents</a> (MIT, © Pablo De Lucca)</div>
+    </div>
+  </div>
+
+<script type="module">
+/* ===========================================================================
+ * KANTOR LIVE — render floor plan profesional Pixel Agents (layout.json) 1:1.
+ * Lantai & dinding: grayscale + Colorize (kayu/karpet/dinding). Dinding autotile
+ * bitmask (16 keping 16x32). Karakter 16x32 dgn animasi + pathfinding BFS.
+ * Semua aset © Pixel Agents (MIT).
+ * ========================================================================= */
+const TILE=16;
+const cv=document.getElementById('c'), ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+const BASE='assets/pixel/';
+const VOIDC='#0a0810';
+const DEF_FLOOR={h:35,s:30,b:15,c:0}, DEF_WALL={h:240,s:25,b:0,c:0};
+const KITCHEN_FLOOR={h:30,s:16,b:16,c:-66};       // ubin dapur: hangat & sangat lembut (kontras hitam-putih ditekan)
+const WALL_VAL=0, VOID_VAL=255;
+
+/* ---- agent + kepribadian; seat = tile kursi pod, face = arah hadap ke meja ---- */
+const AG={
+  // speed≈48px/s & restless = lama duduk (ms) mengikuti SEAT_REST pixel-agents (agent kebanyakan DUDUK bekerja, sesekali keliling)
+  whatsapp:   { role:'Resepsionis', color:'#5fe39a', char:'char_0', seat:[3,12], face:'down',
+    speed:48, restless:55000, habits:[[2,15],[9,15],[2,19]], task:'Balas chat WA penghuni & arahkan ke agent yang tepat' },
+  admin:      { role:'Bendahara',   color:'#ffc24b', char:'char_3', seat:[7,12], face:'down',
+    speed:44, restless:150000, habits:[[8,15],[9,16]], task:'Verifikasi bukti transfer & catat pembayaran tagihan' },
+  maintenance:{ role:'Teknisi',     color:'#62cdff', char:'char_2', seat:[3,17], face:'down',
+    speed:50, restless:60000, habits:[[2,15],[9,16],[14,19]], task:'Catat & kategorikan keluhan kerusakan kamar' },
+  followup:   { role:'Follow-up',   color:'#ff6f86', char:'char_5', seat:[7,17], face:'down',
+    speed:46, restless:42000, habits:[[9,15],[14,15],[14,19]], task:'Ingatkan keluhan yang belum selesai & proses ACC' },
+};
+const ROLE={ whatsapp:'Resepsionis', admin:'Bendahara', maintenance:'Teknisi', followup:'Follow-up', system:'Sistem' };
+const CHAR_ZOFF=4;   // z-sort pixel-agents: karakter di DEPAN furnitur se-baris (kursi) tapi di BELAKANG meja (h32) yg menutupi badan bawah → tampak duduk di belakang meja
+const SEAT_TYPES=new Set(['CUSHIONED_BENCH','CUSHIONED_CHAIR_FRONT','CUSHIONED_CHAIR_BACK','CUSHIONED_CHAIR_SIDE','WOODEN_CHAIR_FRONT','WOODEN_CHAIR_BACK','WOODEN_CHAIR_SIDE']);
+
+/* ---- TATA LETAK KANTOR (custom, logika nyata) — mengganti furnitur layout asli.
+ *  Ruang kiri (kayu): 4 workstation 2x2, tiap meja 1 PC + bangku (agent duduk hadap meja).
+ *  Ruang kanan (karpet): lounge sofa. Strip ubin bawah: pojok dapur/break. ---- */
+const OFFICE_FURN=[
+  // dekor dinding kiri
+  {type:'HANGING_PLANT',col:1,row:9},{type:'DOUBLE_BOOKSHELF',col:2,row:9},
+  {type:'CLOCK',col:5,row:9},{type:'DOUBLE_BOOKSHELF',col:6,row:9},{type:'HANGING_PLANT',col:9,row:9},
+  // dekor dinding kanan (galeri simetris + tanaman pojok)
+  {type:'SMALL_PAINTING',col:12,row:9},{type:'LARGE_PAINTING',col:14,row:9},{type:'SMALL_PAINTING_2',col:17,row:9},
+  {type:'PLANT_2',col:11,row:10},{type:'PLANT',col:18,row:10},
+  // 4 MEJA KERJA (grid 2×2) — agent DUDUK DI BELAKANG meja; monitor PC_BACK (layar menghadap si agent)
+  {type:'DESK_FRONT',col:2,row:12},{type:'PC_BACK',col:3,row:12},
+  {type:'DESK_FRONT',col:6,row:12},{type:'PC_BACK',col:7,row:12},
+  {type:'DESK_FRONT',col:2,row:17},{type:'PC_BACK',col:3,row:17},
+  {type:'DESK_FRONT',col:6,row:17},{type:'PC_BACK',col:7,row:17},
+  // dekor: tanaman + tempat sampah sudut
+  {type:'PLANT_2',col:1,row:20},{type:'BIN',col:9,row:20},
+  // LOUNGE kanan — set sofa simetris mengelilingi meja kopi, TERPUSAT di tengah ruang (cols 13-16)
+  {type:'SOFA_BACK',col:14,row:11},
+  {type:'SOFA_SIDE',col:13,row:12},{type:'COFFEE_TABLE',col:14,row:12},{type:'SOFA_SIDE:left',col:16,row:12},
+  {type:'SOFA_FRONT',col:14,row:14},
+  // POJOK BREAK (strip ubin bawah) — cafe nook simetris: meja + 2 kursi terpusat, tanaman di kedua pojok
+  {type:'PLANT',col:11,row:19},
+  {type:'CUSHIONED_CHAIR_SIDE',col:13,row:19},{type:'SMALL_TABLE_FRONT',col:14,row:19},{type:'CUSHIONED_CHAIR_SIDE:left',col:16,row:19},
+  {type:'PLANT',col:18,row:19},
+];
+
+/* ===================== COLORIZE (Photoshop-style) ===================== */
+function hslToRgb(h,s,l){ const c=(1-Math.abs(2*l-1))*s, hp=h/60, x=c*(1-Math.abs((hp%2)-1));
+  let r=0,g=0,b=0;
+  if(hp<1){r=c;g=x;} else if(hp<2){r=x;g=c;} else if(hp<3){g=c;b=x;}
+  else if(hp<4){g=x;b=c;} else if(hp<5){r=x;b=c;} else {r=c;b=x;}
+  const m=l-c/2; return [Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)]; }
+const ckey=(o)=>`${o.h}_${o.s}_${o.b||0}_${o.c||0}`;
+function colorizeRegion(src, sx,sy,sw,sh, color){
+  const tc=document.createElement('canvas'); tc.width=sw; tc.height=sh;
+  const tctx=tc.getContext('2d'); tctx.imageSmoothingEnabled=false;
+  tctx.drawImage(src, sx,sy,sw,sh, 0,0,sw,sh);
+  const id=tctx.getImageData(0,0,sw,sh), d=id.data; const {h,s,b,c}=color, sat=s/100;
+  for(let i=0;i<d.length;i+=4){ const a=d[i+3]; if(a===0) continue;
+    let l=(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255;
+    if(c) l=0.5+(l-0.5)*((100+c)/100);
+    if(b) l=l+b/200;
+    l=Math.max(0,Math.min(1,l));
+    const [r,g,bl]=hslToRgb(h,sat,l); d[i]=r; d[i+1]=g; d[i+2]=bl; }
+  tctx.putImageData(id,0,0); return tc;
+}
+
+/* ===================== ASSET LOADING ===================== */
+const img={}; let SPR={}, LAY=null, floors=[], wallImg=null, chars={}, ready=false;
+let tileMap=[], COLS=0, ROWS=0, VW=0, VH=0, bg=null, OX=0, OY=0;
+const floorCache=new Map(), wallCache=new Map();
+function load(src){ return new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
+
+async function boot(){
+  [SPR,LAY]=await Promise.all([ fetch(BASE+'sprites-index.json').then(r=>r.json()), fetch(BASE+'layout.json').then(r=>r.json()) ]);
+  LAY.furniture=OFFICE_FURN;                       // pakai tata letak custom kita
+  COLS=LAY.cols; ROWS=LAY.rows; VW=COLS*TILE; VH=ROWS*TILE; cv.width=VW; cv.height=VH;
+  tileMap=[]; for(let r=0;r<ROWS;r++){ const row=[]; for(let c=0;c<COLS;c++) row.push(LAY.tiles[r*COLS+c]); tileMap.push(row); }
+  floors=await Promise.all([...Array(9)].map((_,i)=>load(`${BASE}floors/floor_${i}.png`)));
+  wallImg=await load(`${BASE}walls/wall_0.png`);
+  const charSet=[...new Set(Object.values(AG).map(a=>a.char))];
+  await Promise.all(charSet.map(async n=> chars[n]=await load(`${BASE}characters/${n}.png`)));
+  const ids=new Set(LAY.furniture.map(f=>f.type.split(':')[0]));
+  await Promise.all([...ids].map(async id=>{ const s=SPR[id]; if(s) img[id]=await load(BASE+s.path); }));
+  buildBlocked(); buildBackground(); computeView();
+  document.getElementById('loadlbl')?.remove(); ready=true;
+}
+
+/* crop kanvas ke bounding-box kantor (buang area void kosong) */
+function computeView(){
+  let minC=COLS,maxC=0,minR=ROWS,maxR=0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ if(tileMap[r][c]===VOID_VAL) continue;
+    if(c<minC)minC=c; if(c>maxC)maxC=c; if(r<minR)minR=r; if(r>maxR)maxR=r; }
+  for(const f of LAY.furniture){ const s=SPR[f.type.split(':')[0]]; if(!s) continue;
+    const fw=s.fpW||Math.ceil(s.w/16), fh=s.fpH||Math.ceil(s.h/16);
+    minC=Math.min(minC,f.col); maxC=Math.max(maxC,f.col+fw-1); minR=Math.min(minR,f.row); maxR=Math.max(maxR,f.row+fh-1); }
+  OX=minC*TILE; OY=minR*TILE-TILE;                 // -1 tile utk overhang dinding
+  cv.width=(maxC-minC+1)*TILE; cv.height=(maxR-minR+1)*TILE+TILE;
+}
+
+/* ---- floor tile (colorized, cached) ---- */
+function floorTile(val, color){ const key=`${val}_${ckey(color)}`; let t=floorCache.get(key);
+  if(t) return t; const fi=floors[val-1]; if(!fi){ return null; }
+  t=colorizeRegion(fi,0,0,16,16,color); floorCache.set(key,t); return t; }
+/* ---- wall piece by neighbor bitmask (colorized) ---- */
+function wallMask(c,r){ let m=0;
+  if(r>0 && tileMap[r-1][c]===WALL_VAL) m|=1;
+  if(c<COLS-1 && tileMap[r][c+1]===WALL_VAL) m|=2;
+  if(r<ROWS-1 && tileMap[r+1][c]===WALL_VAL) m|=4;
+  if(c>0 && tileMap[r][c-1]===WALL_VAL) m|=8; return m; }
+function wallPiece(mask, color){ const key=`${mask}_${ckey(color)}`; let t=wallCache.get(key); if(t) return t;
+  const ox=(mask%4)*16, oy=Math.floor(mask/4)*32; t=colorizeRegion(wallImg,ox,oy,16,32,color); wallCache.set(key,t); return t; }
+
+function tileColorAt(idx, def){ const tc=LAY.tileColors?.[idx]; return tc? tc : def; }
+
+function buildBackground(){
+  bg=document.createElement('canvas'); bg.width=VW; bg.height=VH; const b=bg.getContext('2d'); b.imageSmoothingEnabled=false;
+  b.fillStyle=VOIDC; b.fillRect(0,0,VW,VH);
+  // lantai
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const v=tileMap[r][c];
+    if(v>=1 && v<=9){ const col=v===9?KITCHEN_FLOOR:tileColorAt(r*COLS+c, DEF_FLOOR); const t=floorTile(v, col); if(t) b.drawImage(t,c*TILE,r*TILE); } }
+  // dinding (autotile, anchor bawah → naik 16px)
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ if(tileMap[r][c]!==WALL_VAL) continue;
+    const t=wallPiece(wallMask(c,r), tileColorAt(r*COLS+c, DEF_WALL)); b.drawImage(t,c*TILE,r*TILE-16); }
+}
+
+/* ===================== COLLISION + PATHFINDING ===================== */
+const blocked=new Set();
+function buildBlocked(){
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const v=tileMap[r][c]; if(v===WALL_VAL||v===VOID_VAL) blocked.add(`${c},${r}`); }
+  for(const f of LAY.furniture){ const id=f.type.split(':')[0]; if(SEAT_TYPES.has(id)) continue; // bangku/kursi boleh diduduki
+    const s=SPR[id]; if(!s) continue; const bgr=s.bg||0;
+    for(let dr=bgr; dr<s.fpH; dr++) for(let dc=0; dc<s.fpW; dc++) blocked.add(`${f.col+dc},${f.row+dr}`); }
+}
+function walkable(c,r){ return c>=0&&c<COLS&&r>=0&&r<ROWS&&!blocked.has(`${c},${r}`); }
+function nearestWalkable(c,r){ if(walkable(c,r)) return [c,r];
+  for(let rad=1;rad<8;rad++) for(let dr=-rad;dr<=rad;dr++) for(let dc=-rad;dc<=rad;dc++){
+    if(Math.abs(dr)!==rad&&Math.abs(dc)!==rad) continue; if(walkable(c+dc,r+dr)) return [c+dc,r+dr]; }
+  return [c,r]; }
+function bfs(sc,sr,gc,gr){ [gc,gr]=nearestWalkable(gc,gr); if(sc===gc&&sr===gr) return [];
+  const q=[[sc,sr]], prev=new Map([[`${sc},${sr}`,null]]), D=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(q.length){ const [c,r]=q.shift();
+    if(c===gc&&r===gr){ const p=[]; let k=`${c},${r}`; while(k){ const [pc,pr]=k.split(',').map(Number); p.push([pc,pr]); k=prev.get(k);} p.reverse(); p.shift(); return p; }
+    for(const [dc,dr] of D){ const nc=c+dc,nr=r+dr,key=`${nc},${nr}`; if(walkable(nc,nr)&&!prev.has(key)){ prev.set(key,`${c},${r}`); q.push([nc,nr]); } } }
+  return []; }
+const tilePx=(c,r)=>({x:c*TILE+8, y:(r+1)*TILE});
+const pxTile=(x,y)=>[Math.floor(x/TILE), Math.round(y/TILE)-1];
+
+/* ===================== KARAKTER ===================== */
+const C={};
+for(const k in AG){ const p=tilePx(...AG[k].seat);
+  C[k]={ id:k, x:p.x, y:p.y, path:[], face:AG[k].face, state:'sit', working:0, moving:false,
+    frame:0, ftimer:0, nextMove:performance.now()+rnd(AG[k].restless*0.5,AG[k].restless), pauseUntil:0, returning:false }; }
+function rnd(a,b){ return a+Math.random()*(b-a); }
+function setPath(c,gc,gr){ const [sc,sr]=pxTile(c.x,c.y); c.path=bfs(sc,sr,gc,gr).map(([tc,tr])=>tilePx(tc,tr)); }
+
+function updateChar(c,t,dt){
+  const a=AG[c.id], seat=tilePx(...a.seat);
+  const working=c.working && (t-c.working)<4200; if(c.working&&!working) c.working=0;
+  if(working && c.state!=='work'){
+    if(Math.abs(c.x-seat.x)<1.5&&Math.abs(c.y-seat.y)<1.5){ c.state='work'; c.face=a.face; c.path=[]; }
+    else if(c.state!=='walk'||!c.returning){ setPath(c,...a.seat); c.state='walk'; c.returning=true; } }
+  if(c.state==='sit'&&!working&&t>c.nextMove){ const h=a.habits[Math.floor(Math.random()*a.habits.length)];
+    setPath(c,h[0],h[1]); c.state='walk'; c.returning=false; if(!c.path.length) c.nextMove=t+rnd(1500,3000); }
+  if(c.state==='pause'&&t>c.pauseUntil){ setPath(c,...a.seat); c.state='walk'; c.returning=true; }
+  if(c.state==='walk'){
+    if(!c.path.length){ c.moving=false;
+      if(working){ c.state='work'; c.face=a.face; }
+      else if(c.returning){ c.x=seat.x; c.y=seat.y; c.state='sit'; c.face=a.face; c.nextMove=t+rnd(a.restless*0.6,a.restless*1.6); }
+      else { c.state='pause'; c.pauseUntil=t+rnd(1400,3600); c.face=(Math.random()<.5?'left':'right'); }
+    } else { const tg=c.path[0], dx=tg.x-c.x, dy=tg.y-c.y, d=Math.hypot(dx,dy); c.moving=true;
+      if(d<1.0){ c.x=tg.x; c.y=tg.y; c.path.shift(); }
+      else { const sp=a.speed*(dt/1000); c.x+=dx/d*sp; c.y+=dy/d*sp;
+        c.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down'); } }
+  } else c.moving=false;
+  if(c.state==='work'){ c.ftimer+=dt/1000; if(c.ftimer>=0.3){ c.ftimer-=0.3; c.frame=(c.frame+1)%2; } }
+  else if(c.moving){ c.ftimer+=dt/1000; if(c.ftimer>=0.15){ c.ftimer-=0.15; c.frame=(c.frame+1)%4; } }
+  else c.frame=0;
+}
+const WALKSEQ=[0,1,2,1], TYPESEQ=[3,4];
+function drawChar(c){ const a=AG[c.id], sheet=chars[a.char]; if(!sheet) return;
+  const dirRow=c.face==='down'?0:c.face==='up'?1:2; const flip=c.face==='left';
+  const col=c.state==='work'?TYPESEQ[c.frame%2]:(c.moving?WALKSEQ[c.frame%4]:1);
+  // duduk di belakang meja: meja (z-sort) menutupi badan bawah. Angkat sedikit saat duduk supaya kepala+bahu tampak di atas monitor.
+  const seated=c.state==='work'||c.state==='sit';
+  const sx=col*16, sy=dirRow*32, sit=seated?-2:0;
+  const dx=Math.round(c.x-8), dy=Math.round(c.y-32+sit);
+  if(flip){ ctx.save(); ctx.translate(dx+16,dy); ctx.scale(-1,1); ctx.drawImage(sheet,sx,sy,16,32,0,0,16,32); ctx.restore(); }
+  else ctx.drawImage(sheet,sx,sy,16,32,dx,dy,16,32); }
+
+function drawSprite(id,x,y,mirror){ const im=img[id], s=SPR[id]; if(!im||!s) return;
+  if(mirror){ ctx.save(); ctx.translate(x+s.w,y); ctx.scale(-1,1); ctx.drawImage(im,0,0); ctx.restore(); }
+  else ctx.drawImage(im,x,y); }
+
+/* ===================== LOOP ===================== */
+let last=performance.now();
+function frame(t){ const dt=Math.min(50,t-last); last=t;
+  if(ready){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.save(); ctx.translate(-OX,-OY); ctx.drawImage(bg,0,0);
+    const draws=[];
+    for(const f of LAY.furniture){ const id=f.type.split(':')[0], mir=f.type.includes(':left'), s=SPR[id]; if(!s) continue;
+      draws.push({ zY:f.row*TILE+s.h, fn:()=>drawSprite(id,f.col*TILE,f.row*TILE,mir) }); }
+    for(const k in AG){ const c=C[k]; updateChar(c,t,dt); draws.push({ zY:c.y+CHAR_ZOFF, fn:()=>drawChar(c) }); }
+    updateCourier(dt); if(courier) draws.push({ zY:courier.y+CHAR_ZOFF, fn:drawCourier });
+    draws.sort((p,q)=>p.zY-q.zY); for(const d of draws) d.fn();
+    ctx.restore();
+  }
+  positionBubbles(); updateRoster(); requestAnimationFrame(frame);
+}
+
+/* ===================== KURIR ===================== */
+let courier=null;
+function sendCourier(to){ const f=tilePx(...AG.whatsapp.seat), g=tilePx(...AG[to].seat); courier={x:f.x,y:f.y-12,tx:g.x,ty:g.y-12,to}; }
+function updateCourier(dt){ if(!courier) return; const dx=courier.tx-courier.x, dy=courier.ty-courier.y, d=Math.hypot(dx,dy);
+  if(d<2){ activate(courier.to); courier=null; return; } const sp=80*(dt/1000); courier.x+=dx/d*sp; courier.y+=dy/d*sp; }
+function drawCourier(){ if(!courier) return; const x=Math.round(courier.x), y=Math.round(courier.y);
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(x-3,y+3,6,2);
+  ctx.fillStyle='#f3eee3'; ctx.fillRect(x-3,y-3,7,5); ctx.fillStyle='#cfc7b5'; ctx.fillRect(x-3,y-3,7,1); ctx.fillStyle='#d9d2c4'; ctx.fillRect(x-3,y-3,3,3); }
+
+/* ===================== BUBBLE + ROSTER ===================== */
+const bubbleEls={}; document.querySelectorAll('.bubble').forEach(b=>bubbleEls[b.dataset.agent]=b);
+const bubbleText={};
+function showBubble(a,txt){ const el=bubbleEls[a]; if(!el) return; if(txt) bubbleText[a]=txt; el.textContent=bubbleText[a]||'…';
+  el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),3600); }
+function positionBubbles(){ if(!cv.width) return; const s=cv.clientWidth/cv.width; for(const k in bubbleEls){ const c=C[k];
+  bubbleEls[k].style.left=((c.x-OX)*s)+'px'; bubbleEls[k].style.top=((c.y-OY-34)*s)+'px'; } }
+
+const roster=document.getElementById('roster');
+for(const k in AG){ const a=AG[k]; const d=document.createElement('div'); d.className='who-card'; d.dataset.agent=k;
+  d.style.setProperty('--c',a.color);
+  d.innerHTML=`<div class="nm">${a.role}</div><div class="role">${a.task}</div>
+    <div class="st"><span class="led"></span><span class="txt">santai</span></div>`; roster.appendChild(d); }
+function updateRoster(){ for(const k in AG){ const c=C[k]; const card=roster.querySelector(`[data-agent="${k}"]`); if(!card) continue;
+  card.classList.toggle('busy', c.state==='work');
+  card.querySelector('.txt').textContent = c.state==='work'?'sedang bekerja': c.moving?'jalan-jalan': (c.state==='pause'?'rehat sejenak':'di meja');
+  if(typeof boxes!=='undefined' && boxes[k]) boxes[k].box.classList.toggle('busy', c.state==='work'); } }
+
+/* ===================== SSE + LOG (1 kotak per agent) ===================== */
+const conn=document.getElementById('conn');
+function esc(s){ return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+const feedgrid=document.getElementById('feedgrid');
+const boxes={}; // agent -> { box, ul, ct, n }
+for(const k in AG){ const a=AG[k];
+  const box=document.createElement('div'); box.className='agentbox'; box.dataset.agent=k; box.style.setProperty('--ag',a.color);
+  box.innerHTML=`<div class="abh"><span class="dot"></span><span class="nm">${a.role}</span><span class="ct">0</span></div>`+
+    `<ul><li class="empty">menunggu…</li></ul>`;
+  feedgrid.appendChild(box);
+  boxes[k]={ box, ul:box.querySelector('ul'), ct:box.querySelector('.ct'), n:0 };
+}
+function addFeed(ev){ const b=boxes[ev.agent]; if(!b) return; // event 'system' tak punya kotak
+  const e=b.ul.querySelector('.empty'); if(e) e.remove();
+  const li=document.createElement('li');
+  li.style.setProperty('--lv',{info:'var(--blue)',success:'var(--green)',warn:'var(--amber)',error:'var(--red)'}[ev.level||'info']);
+  const time=new Date(ev.ts).toLocaleTimeString('id-ID',{hour12:false});
+  li.innerHTML=`<div class="time">${time}</div><div class="act">${esc(ev.action)}</div>`+
+    `${ev.detail?`<div class="detail">${esc(ev.detail)}</div>`:''}`;
+  b.ul.prepend(li); while(b.ul.children.length>30) b.ul.lastChild.remove();
+  b.n++; b.ct.textContent=b.n; }
+function activate(a){ const c=C[a]; if(!c) return; c.working=performance.now(); showBubble(a); }
+function handle(ev){ addFeed(ev); if(ev.action) bubbleText[ev.agent]=ev.action;
+  const m=/diteruskan ke (admin|maintenance|followup)/.exec(ev.action||'');
+  if(ev.agent==='whatsapp'&&m){ activate('whatsapp'); sendCourier(m[1]); } else activate(ev.agent); }
+function connect(){ const es=new EventSource('/events');
+  es.onopen=()=>{ conn.textContent='● live'; conn.className='on'; };
+  es.onerror=()=>{ conn.textContent='● terputus…'; conn.className='off'; };
+  es.onmessage=(e)=>{ let ev; try{ev=JSON.parse(e.data);}catch{return;} handle(ev); }; }
+
+setInterval(()=>{ document.getElementById('clock').textContent=new Date().toLocaleTimeString('id-ID',{hour12:false}); },1000);
+
+/* ===================== STATUS BOT + METER GEMINI (polling /status) ===================== */
+const botpill=document.getElementById('botpill'), btnStart=document.getElementById('btnStart'),
+      btnStop=document.getElementById('btnStop'), gmeter=document.getElementById('gmeter');
+async function refreshStatus(){
+  try{
+    const r=await fetch('/status'); if(!r.ok) return; const {bot,gemini}=await r.json();
+    const map={connected:['🟢 ON','var(--green)'],connecting:['🟡 …','var(--amber)'],disconnected:['🔴 OFF','var(--red)']};
+    const [txt,col]=map[bot.state]||['● —','var(--muted)']; botpill.textContent=txt; botpill.style.color=col;
+    btnStart.style.display=bot.state==='disconnected'?'':'none';
+    btnStop.style.display=bot.state==='connected'?'':'none';
+    const used=gemini.requests, lim=gemini.limit||0, pct=lim?Math.min(100,Math.round(used/lim*100)):0;
+    gmeter.textContent=`Gemini ${used}/${lim} req · ${gemini.promptTokens+gemini.outputTokens} tok`;
+    gmeter.style.color=pct>95?'var(--red)':pct>80?'var(--amber)':'var(--muted)';
+  }catch{}
+}
+btnStart.onclick=async()=>{ btnStart.disabled=true; try{ await fetch('/control/start',{method:'POST'}); }finally{ btnStart.disabled=false; } refreshStatus(); };
+btnStop.onclick=async()=>{ if(!confirm('Matikan bot? Bot berhenti menerima & membalas pesan.')) return;
+  btnStop.disabled=true; try{ await fetch('/control/stop',{method:'POST'}); }finally{ btnStop.disabled=false; } refreshStatus(); };
+refreshStatus(); setInterval(refreshStatus,5000);
+
+boot().then(()=>{ connect(); });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

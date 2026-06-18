@@ -1,0 +1,42 @@
+{
+  "name": "Kos AI — Pengingat Tindak-Lanjut Keluhan (harian)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "cronExpression", "expression": "0 8 * * *" }] }
+      },
+      "id": "trigger-followup",
+      "name": "Tiap hari jam 08.00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/tasks/complaint-followup",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-Task-Secret", "value": "GANTI_DENGAN_TASK_SECRET" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={}",
+        "options": {}
+      },
+      "id": "http-followup",
+      "name": "Panggil /tasks/complaint-followup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Tiap hari jam 08.00": {
+      "main": [[{ "node": "Panggil /tasks/complaint-followup", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "kos-ai" }]
+}
